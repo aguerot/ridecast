@@ -1,0 +1,98 @@
+<div class="planner">
+  <!-- GPX Drop zone -->
+  <div
+    class="drop-zone"
+    [class.dragging]="isDragging()"
+    [class.has-file]="form().gpxFile"
+    (dragover)="onDragOver($event)"
+    (dragleave)="onDragLeave()"
+    (drop)="onDrop($event)"
+    (click)="fileInput.click()"
+    role="button"
+    tabindex="0"
+    (keydown.enter)="fileInput.click()"
+  >
+    <input
+      #fileInput
+      type="file"
+      accept=".gpx"
+      class="hidden-input"
+      (change)="onFileChange($event)"
+    />
+    @if (form().gpxFile) {
+      <span class="file-name">📍 {{ form().gpxFile!.name }}</span>
+    } @else {
+      <span class="placeholder">{{ t().placeholderGpxFile }}</span>
+    }
+  </div>
+
+  <!-- Form row -->
+  <div class="form-row">
+    <label class="form-field">
+      <span class="label">{{ t().labelStartDatetime }}</span>
+      <input
+        type="datetime-local"
+        [value]="form().startDatetime"
+        (change)="updateStart($any($event.target).value)"
+      />
+    </label>
+
+    <label class="form-field">
+      <span class="label">{{ t().labelTimezone }}</span>
+      <select [value]="form().timezone" (change)="updateTimezone($any($event.target).value)">
+        @for (tz of timezones; track tz) {
+          <option [value]="tz">{{ tz }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="form-field speed-field">
+      <span class="label">{{ t().labelSpeed }}</span>
+      <input
+        type="number"
+        min="10"
+        max="250"
+        [value]="form().averageSpeedKmh"
+        (change)="updateSpeed($any($event.target).value)"
+      />
+    </label>
+  </div>
+
+  <!-- Validation error -->
+  @if (validationError()) {
+    <div class="error-banner" role="alert">{{ validationError() }}</div>
+  }
+
+  @if (runtimeError()) {
+    <div class="error-banner" role="alert">{{ runtimeError() }}</div>
+  }
+
+  <!-- Action buttons -->
+  <div class="actions">
+    @if (!isProcessing()) {
+      <button class="btn btn-primary" (click)="onRun()" [disabled]="!canRun()">{{ t().buttonRun }}</button>
+    } @else {
+      <button class="btn btn-secondary" (click)="onCancel()">{{ t().buttonCancel }}</button>
+    }
+
+    @if (failedCount() > 0 && !isProcessing()) {
+      <button class="btn btn-warning" (click)="onRetryFailed()">{{ t().buttonRetryFailed }}</button>
+    }
+  </div>
+
+  <!-- Progress -->
+  @if (isProcessing() && totalPoints() > 0) {
+    <div class="progress-bar-wrap">
+      <div
+        class="progress-bar"
+        [style.width.%]="(processedCount() / totalPoints()) * 100"
+      ></div>
+      <span class="progress-label">{{ t().progress(processedCount(), totalPoints()) }}</span>
+    </div>
+  }
+
+  <!-- Failed warning -->
+  @if (failedCount() > 0 && runStatus() === 'done') {
+    <div class="warning-banner" role="alert">{{ t().failedCheckpointsWarning(failedCount()) }}</div>
+  }
+</div>

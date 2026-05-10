@@ -1,0 +1,119 @@
+.summary-cards {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.card {
+  flex: 1;
+  min-width: 120px;
+  background: var(--color-surface-raised);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+
+  .card-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-muted);
+  }
+
+  .card-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--color-text);
+
+    &.score-good, &.decision-go { color: #22c55e; }
+    &.score-border, &.decision-border { color: #f59e0b; }
+    &.score-bad, &.decision-nogo { color: #ef4444; }
+  }
+}
+
+.table-wrap {
+  overflow-y: auto;
+  overflow-x: hidden;
+  max-height: 60vh;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  min-width: 0;
+}
+
+.cp-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  min-width: 0;
+
+  th {
+    position: sticky;
+    top: 0;
+    background: var(--color-surface-raised);
+    color: var(--color-muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--color-border);
+    text-align: left;
+  }
+
+  tr {
+    cursor: pointer;
+    transition: background 0.1s;
+
+    &:hover { background: var(--color-primary-subtle); }
+    &.selected { background: var(--color-primary-subtle); outline: 2px solid var(--color-primary); outline-offset: -2px; }
+    &.loading { opacity: 0.5; }
+
+    td {
+      padding: 0.45rem 0.75rem;
+      border-bottom: 1px solid var(--color-border);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+}
+
+.score-badge {
+  display: inline-block;
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  font-weight: 700;
+
+  &.score-good { background: #dcfce7; color: #15803d; }
+  &.score-border { background: #fef3c7; color: #b45309; }
+  &.score-bad { background: #fee2e2; color: #b91c1c; }
+}
+
+.unavailable {
+  color: var(--color-muted);
+  font-style: italic;
+  font-size: 0.8rem;
+  white-space: normal;
+}
+
+.loading-cell {
+  text-align: center;
+}
+
+.spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--color-border);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}

@@ -1,0 +1,83 @@
+/* === RideCast Global Styles === */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  color-scheme: light dark;
+
+  /* Colors */
+  --color-primary: #3b82f6;
+  --color-primary-dark: #2563eb;
+  --color-primary-subtle: #eff6ff;
+
+  --color-success: #22c55e;
+  --color-warning: #f59e0b;
+  --color-warning-dark: #b45309;
+  --color-warning-subtle: #fef3c7;
+  --color-error: #ef4444;
+  --color-error-subtle: #fee2e2;
+
+  --color-text: #1e293b;
+  --color-muted: #64748b;
+  --color-surface: #ffffff;
+  --color-surface-raised: #f8fafc;
+  --color-border: #e2e8f0;
+
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-text: #f1f5f9;
+    --color-muted: #94a3b8;
+    --color-surface: #0f172a;
+    --color-surface-raised: #1e293b;
+    --color-border: #334155;
+    --color-primary-subtle: #1e3a5f;
+    --color-warning-subtle: #451a03;
+    --color-error-subtle: #450a0a;
+  }
+}
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+}
+
+/* MapLibre global styles */
+@import 'maplibre-gl/dist/maplibre-gl.css';
+
+.maplibregl-popup-content {
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.875rem;
+  padding: 0.75rem 1rem;
+}
+
+.map-popup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 140px;
+}
+
+/* Checkpoint markers */
+.checkpoint-marker {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+  cursor: pointer;
+  transition: transform 0.1s;
+
+  &:hover { transform: scale(1.4); }
+}

@@ -1,0 +1,38 @@
+<div class="app-shell">
+  <!-- Top bar -->
+  <header class="top-bar">
+    <div class="brand">
+      <span class="brand-icon">🏍️</span>
+      <span class="brand-name">{{ t().appTitle }}</span>
+      <span class="brand-sub">{{ t().appSubtitle }}</span>
+    </div>
+    <button class="lang-btn" (click)="toggleLang()" [attr.aria-label]="'Switch language to ' + t().langToggle">
+      {{ t().langToggle }}
+    </button>
+  </header>
+
+  <!-- Main layout: left panel + map + right panel -->
+  <main class="workspace">
+    <!-- Left: planner form -->
+    <aside class="panel panel-left">
+      <app-planner></app-planner>
+    </aside>
+
+    <!-- Center: map -->
+    <section class="panel panel-map">
+      <app-map></app-map>
+    </section>
+
+    <!-- Right: results timeline -->
+    <aside class="panel panel-right">
+      @if (state.checkpoints().length > 0) {
+        <app-results></app-results>
+      } @else {
+        <div class="empty-results">
+          <span>{{ t().statusIdle }}</span>
+        </div>
+      }
+    </aside>
+  </main>
+</div>
+

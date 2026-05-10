@@ -1,0 +1,61 @@
+@if (hasResults()) {
+  <!-- Summary cards -->
+  <div class="summary-cards">
+    <div class="card">
+      <span class="card-label">{{ t().globalScore }}</span>
+      <span class="card-value" [class]="scoreClass(globalScore())">{{ globalScore() }}</span>
+    </div>
+    <div class="card">
+      <span class="card-label">{{ t().decision }}</span>
+      <span class="card-value" [class]="decisionClass()">{{ decisionLabel() }}</span>
+    </div>
+  </div>
+
+  <!-- Checkpoint table -->
+  <div class="table-wrap">
+    <table class="cp-table" role="grid">
+      <thead>
+        <tr>
+          <th>{{ t().colKm }}</th>
+          <th>{{ t().colEta }}</th>
+          <th>{{ t().colTemp }}</th>
+          <th>{{ t().colRain }}</th>
+          <th>{{ t().colWind }}</th>
+          <th>{{ t().colScore }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (cp of checkpoints(); track cp.index) {
+          <tr
+            [class.selected]="selectedIndex() === cp.index"
+            [class.loading]="cp.status === 'loading' || cp.status === 'pending'"
+            (click)="select(cp.index)"
+            tabindex="0"
+            role="row"
+            (keydown.enter)="select(cp.index)"
+          >
+            <td>{{ cp.distanceKm }}</td>
+            <td>{{ formatEta(cp.eta) }}</td>
+
+            @if (cp.weather) {
+              <td>{{ cp.weather.temperatureC.toFixed(1) }}°</td>
+              <td>{{ cp.weather.precipitationMm.toFixed(1) }}</td>
+              <td>{{ cp.weather.windKmh.toFixed(0) }}</td>
+              <td>
+                <span class="score-badge" [class]="scoreClass(cp.weather.score)">
+                  {{ cp.weather.score }}
+                </span>
+              </td>
+            } @else if (cp.status === 'loading' || cp.status === 'pending') {
+              <td colspan="4" class="loading-cell">
+                <span class="spinner"></span>
+              </td>
+            } @else {
+              <td colspan="4" class="unavailable">{{ t().checkpointUnavailable }}</td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

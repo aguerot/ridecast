@@ -1,0 +1,6 @@
+<div class="map-wrap">
+  @if (isLoading()) {
+    <div class="map-loading">{{ i18n.t().mapLoading }}</div>
+  }
+  <div #mapEl class="map-container"></div>
+</div>
