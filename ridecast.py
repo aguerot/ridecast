@@ -39,6 +39,30 @@ RADAR_ZOOM = 8
 SAMPLE_DISTANCE_KM = 10
 RADAR_MAX_FRAME_AGE_MINUTES = 20
 
+COLUMN_ORDER = [
+	'km',
+	'latlon',
+	'eta',
+	'alt',
+	'wxdist',
+	'temp',
+	'rain',
+	'wind',
+	'score',
+]
+
+COLUMN_LABELS = {
+	'km': 'KM',
+	'latlon': 'Lat/Lon',
+	'eta': 'ETA',
+	'alt': 'Alt',
+	'wxdist': 'WX dist',
+	'temp': 'Temp',
+	'rain': 'Rain',
+	'wind': 'Wind',
+	'score': 'Score',
+}
+
 # -------------------------------------------------------------------
 # Models
 # -------------------------------------------------------------------
@@ -48,6 +72,7 @@ RADAR_MAX_FRAME_AGE_MINUTES = 20
 class RoutePoint:
 	lat: float
 	lon: float
+	altitude_m: float | None
 	distance_km: float
 	eta: datetime
 
@@ -90,7 +115,28 @@ def parse_args() -> argparse.Namespace:
 		help='Average speed km/h',
 	)
 
+	parser.add_argument(
+		'--hide-columns',
+		default='',
+		help=(
+			'Comma-separated output columns to hide. '
+			'Available: '
+			'km,latlon,eta,alt,wxdist,temp,rain,wind,score'
+		),
+	)
+
 	return parser.parse_args()
+
+
+def parse_hidden_columns(value: str) -> set[str]:
+	if not value.strip():
+		return set()
+
+	return {
+		part.strip().lower()
+		for part in value.split(',')
+		if part.strip()
+	}
 
 
 # -------------------------------------------------------------------
@@ -154,11 +200,11 @@ def haversine_km(
 
 def load_gpx_points(
 	path: str,
-) -> list[tuple[float, float]]:
+) -> list[tuple[float, float, float | None]]:
 	with open(path, 'r', encoding='utf-8') as file:
 		gpx = gpxpy.parse(file)
 
-	points: list[tuple[float, float]] = []
+	points: list[tuple[float, float, float | None]] = []
 
 	for track in gpx.tracks:
 		for segment in track.segments:
@@ -167,6 +213,7 @@ def load_gpx_points(
 					(
 						point.latitude,
 						point.longitude,
+						point.elevation,
 					)
 				)
 
@@ -174,7 +221,7 @@ def load_gpx_points(
 
 
 def sample_route(
-	points: list[tuple[float, float]],
+	points: list[tuple[float, float, float | None]],
 	departure_time: datetime,
 	average_speed_kmh: float,
 ) -> list[RoutePoint]:
@@ -209,6 +256,7 @@ def sample_route(
 				RoutePoint(
 					lat=curr[0],
 					lon=curr[1],
+					altitude_m=curr[2],
 					distance_km=round(total_distance, 1),
 					eta=eta,
 				)
@@ -267,6 +315,43 @@ def closest_hour_index(
 			return index
 
 	return 0
+
+
+def forecast_source_distance_km(
+	forecast: dict,
+	point_lat: float,
+	point_lon: float,
+) -> float | None:
+	api_lat = forecast.get('latitude')
+	api_lon = forecast.get('longitude')
+
+	if not isinstance(api_lat, (int, float)):
+		return None
+
+	if not isinstance(api_lon, (int, float)):
+		return None
+
+	return haversine_km(
+		point_lat,
+		point_lon,
+		float(api_lat),
+		float(api_lon),
+	)
+
+
+def resolve_altitude_m(
+	gpx_altitude_m: float | None,
+	forecast: dict,
+) -> float | None:
+	if gpx_altitude_m is not None:
+		return gpx_altitude_m
+
+	forecast_elevation = forecast.get('elevation')
+
+	if isinstance(forecast_elevation, (int, float)):
+		return float(forecast_elevation)
+
+	return None
 
 
 # -------------------------------------------------------------------
@@ -507,6 +592,130 @@ def decision(global_score: float) -> str:
 
 	return 'NO GO ❌'
 
+def compute_score2(
+	rain_mm: float,
+	wind_kmh: float,
+	temp_c: float,
+	riding_speed_kmh: float = 75,
+) -> int:
+	"""
+	Rider-centric scoring model.
+
+	100 = excellent riding
+	70  = annoying but acceptable
+	50  = tiring / uncomfortable
+	30  = difficult
+	0   = miserable / dangerous
+
+	Main principles:
+	- cold + wet is multiplicative
+	- wind chill matters more than ambient temp
+	- moderate rain is acceptable in warm weather
+	- sustained strong wind increases fatigue
+	"""
+
+	score = 100.0
+
+	# ---------------------------------------------------------
+	# Wind chill
+	# ---------------------------------------------------------
+
+	effective_wind = max(
+		wind_kmh,
+		riding_speed_kmh,
+	)
+
+	felt_temp = (
+		13.12
+		+ 0.6215 * temp_c
+		- 11.37 * (effective_wind**0.16)
+		+ 0.3965
+		* temp_c
+		* (effective_wind**0.16)
+	)
+
+	# ---------------------------------------------------------
+	# Rain penalty
+	# ---------------------------------------------------------
+
+	if rain_mm >= 0.1:
+		score -= 4
+
+	if rain_mm >= 0.3:
+		score -= 6
+
+	if rain_mm >= 1.0:
+		score -= 15
+
+	if rain_mm >= 3.0:
+		score -= 25
+
+	if rain_mm >= 6.0:
+		score -= 40
+
+	# ---------------------------------------------------------
+	# Wind penalty
+	# ---------------------------------------------------------
+
+	if wind_kmh >= 35:
+		score -= 5
+
+	if wind_kmh >= 50:
+		score -= 10
+
+	if wind_kmh >= 70:
+		score -= 20
+
+	if wind_kmh >= 90:
+		score -= 35
+
+	# ---------------------------------------------------------
+	# Felt temperature penalty
+	# ---------------------------------------------------------
+
+	if felt_temp < 10:
+		score -= 5
+
+	if felt_temp < 5:
+		score -= 10
+
+	if felt_temp < 0:
+		score -= 20
+
+	if felt_temp < -5:
+		score -= 35
+
+	# ---------------------------------------------------------
+	# Cold + wet amplification
+	# ---------------------------------------------------------
+
+	if felt_temp < 8 and rain_mm > 0.2:
+		score -= 10
+
+	if felt_temp < 5 and rain_mm > 0.5:
+		score -= 20
+
+	if felt_temp < 2 and rain_mm > 1.0:
+		score -= 35
+
+	# ---------------------------------------------------------
+	# Hot weather fatigue
+	# ---------------------------------------------------------
+
+	if temp_c > 32:
+		score -= 5
+
+	if temp_c > 36:
+		score -= 15
+
+	# ---------------------------------------------------------
+	# Clamp
+	# ---------------------------------------------------------
+
+	return max(
+		0,
+		min(100, round(score)),
+	)
 
 # -------------------------------------------------------------------
 # Main
@@ -515,6 +724,32 @@ def decision(global_score: float) -> str:
 
 def main() -> None:
 	args = parse_args()
+	hidden_columns = parse_hidden_columns(
+		args.hide_columns
+	)
+
+	unknown_columns = sorted(
+		hidden_columns - set(COLUMN_ORDER)
+	)
+
+	if unknown_columns:
+		console.print(
+			'[red]Unknown column(s) in --hide-columns:[/red] '
+			f"{', '.join(unknown_columns)}"
+		)
+		return
+
+	visible_columns = [
+		column
+		for column in COLUMN_ORDER
+		if column not in hidden_columns
+	]
+
+	if not visible_columns:
+		console.print(
+			'[red]All columns are hidden. Keep at least one visible column.[/red]'
+		)
+		return
 
 	departure_time = parse_departure_time(
 		args.start
@@ -541,12 +776,10 @@ def main() -> None:
 		title='RideCast Forecast'
 	)
 
-	table.add_column('KM')
-	table.add_column('ETA')
-	table.add_column('Temp')
-	table.add_column('Rain')
-	table.add_column('Wind')
-	table.add_column('Score')
+	for column in visible_columns:
+		table.add_column(
+			COLUMN_LABELS[column]
+		)
 
 	scores: list[int] = []
 	total_points = len(route)
@@ -579,21 +812,52 @@ def main() -> None:
 				'windspeed_10m'
 			][index_hour]
 
-			score = compute_score(
-				rain,
-				wind,
-				temp,
+			wx_dist_km = forecast_source_distance_km(
+				forecast,
+				point.lat,
+				point.lon,
+			)
+
+			wx_dist_text = (
+				f'{wx_dist_km:.1f} km'
+				if wx_dist_km is not None
+				else 'N/A'
+			)
+
+			altitude_m = resolve_altitude_m(
+				point.altitude_m,
+				forecast,
+			)
+
+			alt_text = (
+				f'{altitude_m:.0f} m'
+				if altitude_m is not None
+				else 'N/A'
+			)
+
+			score = compute_score2(
+				rain_mm= rain,
+				wind_kmh=wind,
+				temp_c=temp,
+    			riding_speed_kmh=args.speed,
 			)
 
 			scores.append(score)
 
+			row_values = {
+				'km': str(point.distance_km),
+				'latlon': f'{point.lat:.5f}, {point.lon:.5f}',
+				'eta': point.eta.strftime('%H:%M'),
+				'alt': alt_text,
+				'wxdist': wx_dist_text,
+				'temp': f'{temp:.1f}°C',
+				'rain': f'{rain:.1f} mm',
+				'wind': f'{wind:.0f} km/h',
+				'score': str(score),
+			}
+
 			table.add_row(
-				str(point.distance_km),
-				point.eta.strftime('%H:%M'),
-				f'{temp:.1f}°C',
-				f'{rain:.1f} mm',
-				f'{wind:.0f} km/h',
-				str(score),
+				*[row_values[column] for column in visible_columns],
 			)
 
 			table.title = (
