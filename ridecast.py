@@ -2,9 +2,8 @@ from __future__ import annotations
 
 import argparse
 import math
-import sys
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from io import BytesIO
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -75,7 +74,13 @@ def parse_args() -> argparse.Namespace:
 	parser.add_argument(
 		'--start',
 		required=True,
-		help='Departure datetime (example: 2026-05-14T09:00)',
+		help=(
+			'Departure datetime '
+			'(examples: '
+			'2026-05-14T09:00, '
+			'2026-05-14T09:00+02:00, '
+			'2026-05-14T07:00Z)'
+		),
 	)
 
 	parser.add_argument(
@@ -86,6 +91,34 @@ def parse_args() -> argparse.Namespace:
 	)
 
 	return parser.parse_args()
+
+
+# -------------------------------------------------------------------
+# Time helpers
+# -------------------------------------------------------------------
+
+
+def parse_departure_time(
+	value: str,
+) -> datetime:
+	"""
+	Parses ISO datetime safely.
+
+	Naive datetime:
+		Assumed Europe/Paris local time.
+
+	Aware datetime:
+		Preserved then normalized to Europe/Paris.
+	"""
+
+	dt = datetime.fromisoformat(value)
+
+	if dt.tzinfo is None:
+		dt = dt.replace(
+			tzinfo=TZ
+		)
+
+	return dt.astimezone(TZ)
 
 
 # -------------------------------------------------------------------
@@ -223,7 +256,9 @@ def closest_hour_index(
 	hourly_times: list[str],
 	target: datetime,
 ) -> int:
-	target_str = target.strftime(
+	target_local = target.astimezone(TZ)
+
+	target_str = target_local.strftime(
 		'%Y-%m-%dT%H:00'
 	)
 
@@ -287,17 +322,28 @@ def select_rainviewer_frame(
 	target_time: datetime,
 ) -> RadarFrame | None:
 	target_unix = int(
-		target_time.astimezone(timezone.utc).timestamp()
+		target_time
+		.astimezone(UTC)
+		.timestamp()
 	)
 
 	closest = min(
 		frames,
-		key=lambda frame: abs(frame.time_unix - target_unix),
+		key=lambda frame: abs(
+			frame.time_unix - target_unix
+		),
 	)
 
-	max_age_seconds = RADAR_MAX_FRAME_AGE_MINUTES * 60
+	max_age_seconds = (
+		RADAR_MAX_FRAME_AGE_MINUTES * 60
+	)
 
-	if abs(closest.time_unix - target_unix) > max_age_seconds:
+	if (
+		abs(
+			closest.time_unix - target_unix
+		)
+		> max_age_seconds
+	):
 		return None
 
 	return closest
@@ -322,7 +368,9 @@ def latlon_to_tile_pixel(
 
 	y = (
 		1.0
-		- math.asinh(math.tan(lat_rad)) / math.pi
+		- math.asinh(
+			math.tan(lat_rad)
+		) / math.pi
 	) / 2.0 * n
 
 	pixel_x = int((x - tile.x) * 256)
@@ -468,9 +516,16 @@ def decision(global_score: float) -> str:
 def main() -> None:
 	args = parse_args()
 
-	departure_time = datetime.fromisoformat(
+	departure_time = parse_departure_time(
 		args.start
-	).replace(tzinfo=TZ)
+	)
+
+	console.print(
+		f'[dim]Departure: '
+		f'{departure_time.isoformat()} '
+		f'({departure_time.astimezone(UTC).isoformat()} UTC)'
+		f'[/dim]'
+	)
 
 	points = load_gpx_points(
 		args.gpx_file
@@ -542,8 +597,10 @@ def main() -> None:
 			)
 
 			table.title = (
-				f'RideCast Forecast ({index}/{total_points})'
+				f'RideCast Forecast '
+				f'({index}/{total_points})'
 			)
+
 			live.update(table)
 
 	table.title = 'RideCast Forecast'
