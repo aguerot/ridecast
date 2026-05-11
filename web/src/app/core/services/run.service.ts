@@ -140,11 +140,11 @@ export class RunService {
         const updated = [...cps];
         if (result) {
           const resolvedAltitude = updated[index].altitudeM ?? result.elevationM;
-          updated[index] = { 
-            ...updated[index], 
+          updated[index] = {
+            ...updated[index],
             altitudeM: resolvedAltitude,
-            weather: { ...result, status: 'retried' }, 
-            status: 'retried' 
+            weather: { ...result, status: 'retried' },
+            status: 'retried'
           };
         } else {
           updated[index] = { ...updated[index], status: 'unavailable' };
