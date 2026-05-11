@@ -14,7 +14,7 @@ export class RunService {
     private weather: WeatherService,
   ) {}
 
-  async start(gpxText: string, rawPoints: Array<[number, number]>): Promise<void> {
+  async start(gpxText: string, rawPoints: Array<[number, number, number | undefined]>): Promise<void> {
     const form = this.state.form();
     if (!form.startDatetime) return;
 
@@ -24,7 +24,8 @@ export class RunService {
     this.state.runStatus.set('processing');
     this.state.errorMessage.set(null);
     this.state.checkpoints.set([]);
-    this.state.routePoints.set(rawPoints);
+    // For map display, only use lat/lon
+    this.state.routePoints.set(rawPoints.map(p => [p[0], p[1]] as [number, number]));
 
     // Parse GPX in worker
     const worker = new Worker(
@@ -65,6 +66,7 @@ export class RunService {
       lon: p.lon,
       distanceKm: p.distanceKm,
       eta: new Date(p.etaIso),
+      altitudeM: p.altitudeM,
       weather: null,
       status: 'pending',
     }));
@@ -76,17 +78,20 @@ export class RunService {
     if (signal.aborted) { this.state.runStatus.set('idle'); return; }
 
     // Progressive weather fetch
-    const inputs = points.map(p => ({ lat: p.lat, lon: p.lon, etaIso: p.etaIso, index: p.index }));
+    const inputs = points.map(p => ({ lat: p.lat, lon: p.lon, etaIso: p.etaIso, index: p.index, altitudeM: p.altitudeM }));
 
     // Mark all as loading
     this.state.checkpoints.update(cps => cps.map(c => ({ ...c, status: 'loading' })));
 
-    await this.weather.fetchBatch(inputs, form.timezone, (index, result) => {
+    await this.weather.fetchBatch(inputs, form.timezone, form.averageSpeedKmh, (index, result) => {
       this.state.checkpoints.update(cps => {
         const updated = [...cps];
         if (result) {
+          // Merge altitude: prefer GPX altitude, fall back to API elevation
+          const resolvedAltitude = updated[index].altitudeM ?? result.elevationM;
           updated[index] = {
             ...updated[index],
+            altitudeM: resolvedAltitude,
             weather: { ...result, status: 'ok' },
             status: 'ok',
           };
@@ -117,7 +122,7 @@ export class RunService {
 
     const failed = this.state.checkpoints()
       .filter(c => c.status === 'unavailable')
-      .map(c => ({ lat: c.lat, lon: c.lon, etaIso: c.eta.toISOString(), index: c.index }));
+      .map(c => ({ lat: c.lat, lon: c.lon, etaIso: c.eta.toISOString(), index: c.index, altitudeM: c.altitudeM }));
 
     if (failed.length === 0) return;
 
@@ -130,11 +135,17 @@ export class RunService {
       cps.map(c => c.status === 'unavailable' ? { ...c, status: 'loading' } : c)
     );
 
-    await this.weather.fetchBatch(failed, form.timezone, (index, result) => {
+    await this.weather.fetchBatch(failed, form.timezone, form.averageSpeedKmh, (index, result) => {
       this.state.checkpoints.update(cps => {
         const updated = [...cps];
         if (result) {
-          updated[index] = { ...updated[index], weather: { ...result, status: 'retried' }, status: 'retried' };
+          const resolvedAltitude = updated[index].altitudeM ?? result.elevationM;
+          updated[index] = { 
+            ...updated[index], 
+            altitudeM: resolvedAltitude,
+            weather: { ...result, status: 'retried' }, 
+            status: 'retried' 
+          };
         } else {
           updated[index] = { ...updated[index], status: 'unavailable' };
         }

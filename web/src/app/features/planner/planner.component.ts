@@ -48,7 +48,7 @@ export class PlannerComponent {
   readonly canRun = computed(() => this.gpxReady() && !!this.form().startDatetime && !this.isProcessing());
 
   // Raw points store for map — needed by RunService
-  private rawPoints = signal<Array<[number, number]>>([]);
+  private rawPoints = signal<Array<[number, number, number | undefined]>>([]);
   private gpxText = signal('');
 
   onDragOver(event: DragEvent): void {
@@ -105,7 +105,7 @@ export class PlannerComponent {
     this.state.form.update(f => ({ ...f, gpxFile: file }));
   }
 
-  private extractRawPoints(xml: string): Array<[number, number]> {
+  private extractRawPoints(xml: string): Array<[number, number, number | undefined]> {
     const parsed = parseGpxTrackPoints(xml);
     if (!parsed.hasTrackPoints) {
       throw new Error('Malformed GPX XML');

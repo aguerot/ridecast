@@ -17,6 +17,7 @@ export interface WorkerPoint {
   lon: number;
   distanceKm: number;
   etaIso: string;
+  altitudeM?: number;
 }
 
 export type WorkerOutput =
@@ -35,7 +36,7 @@ function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): nu
   return 2 * R * Math.asin(Math.sqrt(a));
 }
 
-function parseGpx(xml: string): Array<[number, number]> {
+function parseGpx(xml: string): Array<[number, number, number | undefined]> {
   const parsed = parseGpxTrackPoints(xml);
   if (!parsed.hasTrackPoints) {
     throw new Error('GPX XML parse error');
@@ -45,7 +46,7 @@ function parseGpx(xml: string): Array<[number, number]> {
 }
 
 function sample(
-  points: Array<[number, number]>,
+  points: Array<[number, number, number | undefined]>,
   startMs: number,
   speedKmh: number,
 ): WorkerPoint[] {
@@ -56,7 +57,7 @@ function sample(
 
   for (let i = 1; i < points.length; i++) {
     const [lat1, lon1] = points[i - 1];
-    const [lat2, lon2] = points[i];
+    const [lat2, lon2, ele2] = points[i];
     totalDist += haversineKm(lat1, lon1, lat2, lon2);
 
     if (totalDist >= nextSample) {
@@ -68,6 +69,7 @@ function sample(
         lon: lon2,
         distanceKm: Math.round(totalDist * 10) / 10,
         etaIso: new Date(etaMs).toISOString(),
+        altitudeM: ele2,
       });
       nextSample += SAMPLE_DISTANCE_KM;
     }

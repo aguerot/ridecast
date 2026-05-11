@@ -32,6 +32,7 @@ export interface I18nStrings {
 
   // Results
   colKm: string;
+  colAlt: string;
   colEta: string;
   colTemp: string;
   colRain: string;

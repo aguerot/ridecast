@@ -28,6 +28,7 @@ export const FR: I18nStrings = {
   mapLoading: 'Chargement de la carte…',
 
   colKm: 'KM',
+  colAlt: 'Alt. (m)',
   colEta: 'Heure',
   colTemp: 'Temp.',
   colRain: 'Pluie (mm)',

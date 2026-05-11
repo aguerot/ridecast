@@ -12,6 +12,7 @@ export interface WeatherData {
   precipitationMm: number;
   windKmh: number;
   score: number;
+  elevationM?: number;
   status: CheckpointStatus;
 }
 
@@ -21,6 +22,7 @@ export interface Checkpoint {
   lon: number;
   distanceKm: number;
   eta: Date;
+  altitudeM?: number;
   weather: WeatherData | null;
   status: CheckpointStatus;
 }

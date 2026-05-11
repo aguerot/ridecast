@@ -61,4 +61,12 @@ export class ResultsComponent {
     const tz = this.state.form().timezone;
     return eta.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZone: tz });
   }
+
+  formatAltitude(checkpoint: any): string {
+    // Fallback chain: weather elevation > checkpoint altitude > N/A
+    // This mirrors Python's resolve_altitude_m() logic
+    const altitude = checkpoint.weather?.elevationM ?? checkpoint.altitudeM;
+    return altitude !== undefined ? `${altitude.toFixed(0)} m` : 'N/A';
+  }
+
 }

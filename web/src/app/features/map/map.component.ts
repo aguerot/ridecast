@@ -8,7 +8,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { Checkpoint } from '../../core/models/domain.models';
 
 // MapTiler key — scope is restricted to domain at MapTiler console
-const MAPTILER_KEY = (window as any)['MAPTILER_KEY'] ?? 'zh8eJJBddclU8EaEg96r';
+const MAPTILER_KEY = (window as any)['MAPTILER_KEY'] ?? 'Vg1cbzOijc94imdHmddk';
 
 function scoreColor(score: number | null): string {
   if (score === null) return '#888';

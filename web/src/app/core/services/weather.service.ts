@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { DateTime } from 'luxon';
-import { computeScore } from '../scoring/scoring';
+import { computeScore2 } from '../scoring/scoring';
 
 const WEATHER_CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
 const MAX_CONCURRENCY = 4;
@@ -16,6 +16,7 @@ export interface HourlyWeather {
   temperature_2m: number[];
   precipitation: number[];
   windspeed_10m: number[];
+  elevation?: number;
 }
 
 export interface WeatherResult {
@@ -23,6 +24,7 @@ export interface WeatherResult {
   precipitationMm: number;
   windKmh: number;
   score: number;
+  elevationM?: number;
 }
 
 function cacheKey(lat: number, lon: number): string {
@@ -53,7 +55,7 @@ async function fetchWeatherGrid(
   lon: number,
   timezone: string,
   abortSignal: AbortSignal,
-): Promise<HourlyWeather> {
+): Promise<HourlyWeather & { elevation?: number }> {
   const key = cacheKey(lat, lon);
   const cached = cache.get(key);
   if (cached && Date.now() - cached.ts < WEATHER_CACHE_TTL_MS) {
@@ -69,7 +71,13 @@ async function fetchWeatherGrid(
 
   const resp = await fetchWithRetry(url.toString(), abortSignal);
   const json = await resp.json();
-  const data: HourlyWeather = json.hourly as HourlyWeather;
+  const data: HourlyWeather & { elevation?: number } = {
+    time: json.hourly.time,
+    temperature_2m: json.hourly.temperature_2m,
+    precipitation: json.hourly.precipitation,
+    windspeed_10m: json.hourly.windspeed_10m,
+    elevation: json.elevation,
+  };
   cache.set(key, { data, ts: Date.now() });
   return data;
 }
@@ -84,12 +92,43 @@ function exactOrFallbackIndex(times: string[], etaIso: string, timezone: string)
   return idx >= 0 ? idx : 0;
 }
 
+const elevationCache = new Map<string, number>();
+
+async function fetchElevation(lat: number, lon: number, signal: AbortSignal): Promise<number | undefined> {
+  const key = cacheKey(lat, lon);
+  
+  // Check cache first
+  if (elevationCache.has(key)) {
+    return elevationCache.get(key);
+  }
+
+  try {
+    const url = new URL('https://api.open-meteo.com/v1/elevation');
+    url.searchParams.set('latitude', lat.toString());
+    url.searchParams.set('longitude', lon.toString());
+
+    const resp = await fetchWithRetry(url.toString(), signal);
+    const json = await resp.json();
+    
+    const elevation = json.elevation?.[0];
+    if (typeof elevation === 'number' && Number.isFinite(elevation)) {
+      elevationCache.set(key, elevation);
+      return elevation;
+    }
+  } catch {
+    // Silently fail - elevation is optional
+  }
+  
+  return undefined;
+}
+
 @Injectable({ providedIn: 'root' })
 export class WeatherService {
 
   async fetchBatch(
-    checkpoints: Array<{ lat: number; lon: number; etaIso: string; index: number }>,
+    checkpoints: Array<{ lat: number; lon: number; etaIso: string; index: number; altitudeM?: number }>,
     timezone: string,
+    ridingSpeedKmh: number,
     onProgress: (index: number, result: WeatherResult | null) => void,
     abortSignal: AbortSignal,
   ): Promise<void> {
@@ -104,16 +143,31 @@ export class WeatherService {
       const task = (async () => {
         try {
           if (abortSignal.aborted) { onProgress(item.index, null); return; }
-          const hourly = await fetchWeatherGrid(item.lat, item.lon, timezone, abortSignal);
-          const times = hourly.time;
+          const response = await fetchWeatherGrid(item.lat, item.lon, timezone, abortSignal);
+          const times = response.time;
 
           const idx = exactOrFallbackIndex(times, item.etaIso, timezone);
-          const temp = hourly.temperature_2m[idx];
-          const wind = hourly.windspeed_10m[idx];
-          const rain = hourly.precipitation[idx];
+          const temp = response.temperature_2m[idx];
+          const wind = response.windspeed_10m[idx];
+          const rain = response.precipitation[idx];
 
-          const score = computeScore(rain, wind, temp);
-          onProgress(item.index, { temperatureC: temp, precipitationMm: rain, windKmh: wind, score });
+          // Resolve altitude with fallback chain:
+          // 1. GPX altitude (from parseGpx)
+          // 2. Forecast elevation (from weather API)
+          // 3. Fetch elevation API if neither available
+          let elevationM = item.altitudeM ?? response.elevation;
+          if (elevationM === undefined) {
+            elevationM = await fetchElevation(item.lat, item.lon, abortSignal);
+          }
+
+          const score = computeScore2(rain, wind, temp, ridingSpeedKmh);
+          onProgress(item.index, {
+            temperatureC: temp,
+            precipitationMm: rain,
+            windKmh: wind,
+            score,
+            elevationM,
+          });
         } catch {
           onProgress(item.index, null);
         }
