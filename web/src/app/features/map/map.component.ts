@@ -149,8 +149,13 @@ export class MapComponent implements AfterViewInit, OnDestroy {
       });
 
       el.addEventListener('mouseleave', () => {
-        if (this.state.selectedCheckpointIndex() !== cp.index) {
+        const selectedIdx = this.state.selectedCheckpointIndex();
+        if (selectedIdx === null) {
           this.popup?.remove();
+        } else if (selectedIdx !== cp.index) {
+          // Hovered over a non-selected marker; restore the selected checkpoint's popup
+          const selectedCp = this.state.checkpoints()[selectedIdx];
+          if (selectedCp) this.showPopup(selectedCp);
         }
       });
 
@@ -179,7 +184,7 @@ export class MapComponent implements AfterViewInit, OnDestroy {
         ` : `<div>${t.checkpointUnavailable}</div>`}
       </div>`;
 
-    this.popup = new maplibregl.Popup({ closeButton: false, offset: 12 })
+    this.popup = new maplibregl.Popup({ closeButton: false, offset: 12, closeOnClick: false })
       .setLngLat([cp.lon, cp.lat])
       .setHTML(html)
       .addTo(this.map);
