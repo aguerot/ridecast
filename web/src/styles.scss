@@ -60,7 +60,14 @@ html, body {
   font-family: inherit;
   font-size: 0.875rem;
   padding: 0.75rem 1rem;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
 }
+
+.maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: var(--color-surface-raised) !important; }
+.maplibregl-popup-anchor-top .maplibregl-popup-tip    { border-bottom-color: var(--color-surface-raised) !important; }
+.maplibregl-popup-anchor-left .maplibregl-popup-tip   { border-right-color: var(--color-surface-raised) !important; }
+.maplibregl-popup-anchor-right .maplibregl-popup-tip  { border-left-color: var(--color-surface-raised) !important; }
 
 .map-popup {
   display: flex;
