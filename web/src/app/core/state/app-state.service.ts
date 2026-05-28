@@ -50,7 +50,7 @@ export class AppStateService {
 
   // Preference: default speed persisted
   readonly preferredSpeed = signal<number>(
-    parseInt(localStorage.getItem('rc_speed') ?? '75', 10) || 75
+    parseInt(localStorage.getItem('rc_speed') ?? '60', 10) || 60
   );
 
   savePreferences(): void {
