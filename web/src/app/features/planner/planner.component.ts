@@ -117,6 +117,10 @@ export class PlannerComponent {
     this.state.form.update(f => ({ ...f, averageSpeedKmh: parseFloat(value) || 75 }));
   }
 
+  updateSamplingDistance(value: string): void {
+    this.state.form.update(f => ({ ...f, sampleDistanceKm: parseInt(value, 10) || 10 }));
+  }
+
   updateStart(value: string): void {
     this.state.form.update(f => ({ ...f, startDatetime: value }));
   }

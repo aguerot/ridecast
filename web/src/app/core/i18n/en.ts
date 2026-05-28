@@ -8,6 +8,7 @@ export const EN: I18nStrings = {
   labelStartDatetime: 'Departure',
   labelTimezone: 'Timezone',
   labelSpeed: 'Avg speed (km/h)',
+  labelSamplingDistance: 'Weather checkpoints spacing',
   placeholderGpxFile: 'Drop your GPX here or click to browse',
   buttonRun: 'Compute forecast',
   buttonCancel: 'Cancel',

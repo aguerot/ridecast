@@ -75,6 +75,17 @@
   &.speed-field {
     max-width: 140px;
   }
+
+  &.sample-field {
+    min-width: 220px;
+
+    input[type='range'] {
+      padding: 0;
+      border: none;
+      background: transparent;
+      accent-color: var(--color-primary);
+    }
+  }
 }
 
 .actions {

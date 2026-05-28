@@ -8,6 +8,7 @@ export interface I18nStrings {
   labelStartDatetime: string;
   labelTimezone: string;
   labelSpeed: string;
+  labelSamplingDistance: string;
   placeholderGpxFile: string;
   buttonRun: string;
   buttonCancel: string;

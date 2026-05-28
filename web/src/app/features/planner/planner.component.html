@@ -1,16 +1,12 @@
 <div class="planner">
   <!-- GPX Drop zone -->
-  <div
+  <label
     class="drop-zone"
     [class.dragging]="isDragging()"
     [class.has-file]="form().gpxFile"
     (dragover)="onDragOver($event)"
     (dragleave)="onDragLeave()"
     (drop)="onDrop($event)"
-    (click)="fileInput.click()"
-    role="button"
-    tabindex="0"
-    (keydown.enter)="fileInput.click()"
   >
     <input
       #fileInput
@@ -24,7 +20,7 @@
     } @else {
       <span class="placeholder">{{ t().placeholderGpxFile }}</span>
     }
-  </div>
+  </label>
 
   <!-- Form row -->
   <div class="form-row">
@@ -54,6 +50,20 @@
         max="250"
         [value]="form().averageSpeedKmh"
         (change)="updateSpeed($any($event.target).value)"
+      />
+    </label>
+
+    <label class="form-field sample-field">
+      <span class="label">{{ t().labelSamplingDistance }}: {{ form().sampleDistanceKm }} km</span>
+      <input
+        type="range"
+        min="10"
+        max="100"
+        step="5"
+        [attr.aria-label]="t().labelSamplingDistance"
+        [attr.title]="t().labelSamplingDistance"
+        [value]="form().sampleDistanceKm"
+        (input)="updateSamplingDistance($any($event.target).value)"
       />
     </label>
   </div>

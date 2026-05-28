@@ -42,6 +42,7 @@ export interface PlannerFormValue {
   startDatetime: string;
   timezone: string;
   averageSpeedKmh: number;
+  sampleDistanceKm: number;
 }
 
 export type RunStatus = 'idle' | 'processing' | 'done' | 'error';

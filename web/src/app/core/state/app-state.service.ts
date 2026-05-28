@@ -9,7 +9,8 @@ export class AppStateService {
     gpxFile: null,
     startDatetime: '',
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    averageSpeedKmh: 75,
+    averageSpeedKmh: 60,
+    sampleDistanceKm: 50,
   });
 
   // Route geometry for map
