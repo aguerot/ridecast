@@ -47,6 +47,7 @@ export class RunService {
         gpxText,
         startIso: DateTime.fromISO(form.startDatetime, { zone: form.timezone }).toISO() ?? new Date(form.startDatetime).toISOString(),
         averageSpeedKmh: form.averageSpeedKmh,
+        sampleDistanceKm: form.sampleDistanceKm,
       };
       worker.postMessage(input);
     });

@@ -9,7 +9,8 @@ export class AppStateService {
     gpxFile: null,
     startDatetime: '',
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-    averageSpeedKmh: 75,
+    averageSpeedKmh: 60,
+    sampleDistanceKm: 50,
   });
 
   // Route geometry for map
@@ -49,7 +50,7 @@ export class AppStateService {
 
   // Preference: default speed persisted
   readonly preferredSpeed = signal<number>(
-    parseInt(localStorage.getItem('rc_speed') ?? '75', 10) || 75
+    parseInt(localStorage.getItem('rc_speed') ?? '60', 10) || 60
   );
 
   savePreferences(): void {

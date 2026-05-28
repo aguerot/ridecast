@@ -9,6 +9,7 @@ export interface WorkerInput {
   gpxText: string;
   startIso: string;         // ISO string in chosen timezone
   averageSpeedKmh: number;
+  sampleDistanceKm: number;
 }
 
 export interface WorkerPoint {
@@ -49,6 +50,7 @@ function sample(
   points: Array<[number, number, number | undefined]>,
   startMs: number,
   speedKmh: number,
+  sampleDistanceKm: number,
 ): WorkerPoint[] {
   const sampled: WorkerPoint[] = [];
   let totalDist = 0;
@@ -71,7 +73,7 @@ function sample(
         etaIso: new Date(etaMs).toISOString(),
         altitudeM: ele2,
       });
-      nextSample += SAMPLE_DISTANCE_KM;
+      nextSample += sampleDistanceKm;
     }
   }
 
@@ -81,6 +83,7 @@ function sample(
 self.onmessage = (event: MessageEvent<WorkerInput>) => {
   try {
     const { gpxText, startIso, averageSpeedKmh } = event.data;
+    const sampleDistanceKm = Math.min(100, Math.max(10, event.data.sampleDistanceKm || SAMPLE_DISTANCE_KM));
 
     if (gpxText.length > MAX_FILE_BYTES * 2) {
       self.postMessage({ ok: false, error: 'GPX file is too large.' } satisfies WorkerOutput);
@@ -95,7 +98,7 @@ self.onmessage = (event: MessageEvent<WorkerInput>) => {
     }
 
     const startMs = new Date(startIso).getTime();
-    const sampled = sample(points, startMs, averageSpeedKmh);
+    const sampled = sample(points, startMs, averageSpeedKmh, sampleDistanceKm);
 
     let totalDist = 0;
     for (let i = 1; i < points.length; i++) {

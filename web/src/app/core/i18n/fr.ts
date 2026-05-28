@@ -8,6 +8,7 @@ export const FR: I18nStrings = {
   labelStartDatetime: 'Départ',
   labelTimezone: 'Fuseau horaire',
   labelSpeed: 'Vitesse moy. (km/h)',
+  labelSamplingDistance: 'Espacement des points météo',
   placeholderGpxFile: 'Déposez votre GPX ici ou cliquez pour parcourir',
   buttonRun: 'Calculer la météo',
   buttonCancel: 'Annuler',
