@@ -127,13 +127,7 @@ export class MapComponent implements AfterViewInit, OnDestroy {
     this.markers.forEach(m => m.remove());
     this.markers = [];
 
-    const zoom = this.map.getZoom();
-    // Adaptive density: low zoom shows fewer checkpoints
-    const step = zoom < 7 ? 5 : zoom < 10 ? 2 : 1;
-
     checkpoints.forEach((cp, i) => {
-      if (i % step !== 0 && i !== checkpoints.length - 1) return;
-
       const el = document.createElement('div');
       el.className = 'checkpoint-marker';
       el.style.background = scoreColor(cp.weather?.score ?? null);
